@@ -495,21 +495,23 @@ body {
   overflow: hidden;
   cursor: pointer;
   touch-action: pan-y;
-  transition: height 0.16s ease, border-radius 0.16s ease, border-color 0.12s ease;
+  transition: border-color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .timeline-wrap:hover {
-  border-color: rgba(56, 189, 248, 0.5);
+  border-color: rgba(56, 189, 248, 0.55);
 }
 
 .timeline-wrap.is-preview-scrubber {
-  height: 8px;
+  height: 10px;
   border-radius: 999px;
   background: var(--surface);
+  transform-origin: center;
 }
 
 .timeline-wrap.is-preview-scrubber:hover {
-  height: 11px;
+  transform: scaleY(1.25);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
 }
 
 .scrubber-fill {
