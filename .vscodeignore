@@ -1,0 +1,8 @@
+.DS_Store
+*.vsix
+.git/**
+.gitignore
+node_modules/**
+src/**
+scripts/**
+package-lock.json

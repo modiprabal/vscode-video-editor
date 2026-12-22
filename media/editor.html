@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src {{cspSource}} data: blob:; media-src {{cspSource}} data: blob:; connect-src {{cspSource}} data: blob:; style-src {{cspSource}}; script-src 'nonce-{{nonce}}';"
+  />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Video Editor</title>
+  <link rel="stylesheet" href="{{cssUri}}" />
+</head>
+<body>
+  <div id="appRoot" class="app is-preview-mode">
+    <header id="editToolbar" class="toolbar edit-only is-hidden">
+      <h1 class="visually-hidden">Quick Video Editor</h1>
+      <div class="toolbar-main">
+        <div class="toolbar-left">
+          <span class="mode-pill">
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M2 4h8M12 4h2M8 2v4M2 12h2M6 12h8M6 10v4" stroke-linecap="round"/>
+            </svg>
+            Editor
+          </span>
+          <div class="divider"></div>
+          <span class="section-label">Crop</span>
+          <div id="presetList" class="preset-list" role="group" aria-label="Crop aspect ratio presets"></div>
+
+          <div id="cropSubTools" class="tool-group crop-subtools is-hidden">
+            <div class="divider"></div>
+            <button type="button" id="btnSwapRatio" class="btn btn-subtle btn-sm" aria-label="Swap crop width and height">
+              <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M3 5h10l-2.5-2.5M13 11H3l2.5 2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Swap W/H</span>
+            </button>
+            <button type="button" id="btnMaxFit" class="btn btn-subtle btn-sm" aria-label="Expand crop box to maximum size">Max Fit</button>
+            <button type="button" id="btnGrid" class="btn btn-subtle btn-sm is-active" aria-pressed="true" aria-label="Toggle rule of thirds crop grid">Grid</button>
+          </div>
+        </div>
+
+        <div class="toolbar-right">
+          <button type="button" id="btnResetAll" class="btn btn-subtle btn-sm" aria-label="Reset trim and crop">
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M3.5 8a4.5 4.5 0 1 0 1.3-3.2L3 6.5M3 3v3.5h3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Reset</span>
+          </button>
+          <button type="button" id="btnExitEditTop" class="btn btn-close-edit" aria-label="Close Edit mode and return to video preview">
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/>
+            </svg>
+            <span>Close Edit</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="stage" class="stage">
+      <div id="viewport" class="viewport">
+        <video id="videoEl" playsinline preload="auto"></video>
+        <audio id="audioEl" preload="auto"></audio>
+        <canvas id="cropCanvas" class="crop-canvas" aria-label="Interactive video crop overlay"></canvas>
+
+        <div id="playPulse" class="play-pulse" aria-hidden="true">
+          <svg id="playPulseIcon" viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+            <path d="M8 5.5v13l11-6.5-11-6.5z"/>
+          </svg>
+        </div>
+      </div>
+
+      <div id="busyOverlay" class="busy-overlay">
+        <div class="busy-card">
+          <div class="busy-spinner" aria-hidden="true"></div>
+          <p id="busyTitle" class="busy-title">Preparing video...</p>
+          <progress id="busyProgress" class="busy-progress" max="100" value="0"></progress>
+        </div>
+      </div>
+
+      <div id="previewToast" class="preview-toast is-hidden" aria-live="polite"></div>
+
+      <div id="contextMenu" class="context-menu is-hidden" role="menu" aria-label="Video actions">
+        <button type="button" class="context-menu-item" role="menuitem" data-action="toggleEdit">
+          <span id="ctxToggleEditLabel">Edit Video</span>
+          <span class="context-menu-shortcut">E</span>
+        </button>
+        <div class="context-menu-sep" role="separator"></div>
+        <button type="button" class="context-menu-item" role="menuitem" data-action="copyFrame">
+          <span>Copy Current Frame (PNG)</span>
+          <span class="context-menu-shortcut">Cmd/Ctrl+C</span>
+        </button>
+        <button type="button" class="context-menu-item" role="menuitem" data-action="saveFrame">
+          <span>Save Current Frame as PNG</span>
+        </button>
+        <div class="context-menu-sep edit-only is-hidden" role="separator"></div>
+        <button type="button" class="context-menu-item edit-only is-hidden" role="menuitem" data-action="setIn">
+          <span>Set Trim Start Here</span>
+          <span class="context-menu-shortcut">[ or I</span>
+        </button>
+        <button type="button" class="context-menu-item edit-only is-hidden" role="menuitem" data-action="setOut">
+          <span>Set Trim End Here</span>
+          <span class="context-menu-shortcut">] or O</span>
+        </button>
+        <button type="button" class="context-menu-item edit-only is-hidden" role="menuitem" data-action="resetAll">
+          <span>Reset Trim &amp; Crop</span>
+          <span class="context-menu-shortcut">R</span>
+        </button>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="timeline-container">
+        <div id="timelineTooltip" class="timeline-tooltip is-hidden" aria-hidden="true">00:00.00</div>
+        <div id="timelineWrap" class="timeline-wrap is-preview-scrubber" aria-label="Video playback timeline">
+          <canvas id="waveformCanvas" class="waveform-canvas edit-only is-hidden"></canvas>
+          <div id="scrubberFill" class="scrubber-fill"></div>
+          <div id="hoverLine" class="hover-line is-hidden" aria-hidden="true"></div>
+          <div id="trimShadeLeft" class="trim-shade trim-shade-left edit-only is-hidden"></div>
+          <div id="trimShadeRight" class="trim-shade trim-shade-right edit-only is-hidden"></div>
+          <div id="trimWindow" class="trim-window edit-only is-hidden"></div>
+          <button
+            type="button"
+            id="handleIn"
+            class="trim-handle trim-handle-in edit-only is-hidden"
+            aria-label="Trim start handle"
+          >
+            <span class="handle-grip" aria-hidden="true"></span>
+          </button>
+          <button
+            type="button"
+            id="handleOut"
+            class="trim-handle trim-handle-out edit-only is-hidden"
+            aria-label="Trim end handle"
+          >
+            <span class="handle-grip" aria-hidden="true"></span>
+          </button>
+          <div id="playhead" class="playhead" aria-hidden="true">
+            <div class="playhead-cap"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="transport-bar">
+        <div class="transport-left">
+          <button type="button" id="btnPlay" class="btn btn-primary btn-play" aria-label="Play or pause video">
+            <svg id="iconPlay" aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
+              <path d="M4.5 3.2v9.6L12.8 8 4.5 3.2z"/>
+            </svg>
+            <svg id="iconPause" class="is-hidden" aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
+              <path d="M4.2 3.2h2.6v9.6H4.2V3.2zm5 0h2.6v9.6H9.2V3.2z"/>
+            </svg>
+            <span id="playLabel">Play</span>
+          </button>
+
+          <div class="frame-step-group edit-only is-hidden">
+            <button type="button" id="btnPrevFrame" class="btn btn-icon" aria-label="Step back one frame (,)">
+              <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
+                <path d="M3.5 3.5h1.6v9H3.5v-9zm8.8.3v8.4L6.2 8l6.1-4.2z"/>
+              </svg>
+            </button>
+            <button type="button" id="btnNextFrame" class="btn btn-icon" aria-label="Step forward one frame (.)">
+              <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
+                <path d="M10.9 3.5h1.6v9h-1.6v-9zM3.7 3.8L9.8 8l-6.1 4.2V3.8z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="time-readout">
+            <span id="timeCurrent" class="time-current">00:00.00</span>
+            <span class="time-sep">/</span>
+            <span id="timeDuration" class="time-total">00:00.00</span>
+          </div>
+        </div>
+
+        <div class="transport-center edit-only is-hidden">
+          <div class="trim-pill-group" role="group" aria-label="Timeline trim actions">
+            <button type="button" id="btnSetIn" class="pill-action" aria-label="Set trim start to current time">[ Set In</button>
+            <button type="button" id="btnSetOut" class="pill-action" aria-label="Set trim end to current time">Set Out ]</button>
+            <button type="button" id="btnLoopTrim" class="pill-action is-active" aria-pressed="true" aria-label="Loop playback inside trimmed range">Loop</button>
+            <button type="button" id="btnResetTrim" class="pill-action" aria-label="Reset trim range to full duration">Full</button>
+          </div>
+          <span id="trimDurationBadge" class="trim-badge">Clip: 0.00s</span>
+        </div>
+
+        <div class="transport-right">
+          <div class="badges" aria-label="Media codec and engine info">
+            <span id="codecBadge" class="badge badge-neutral">Loading...</span>
+            <span id="engineBadge" class="badge badge-accent">Initializing</span>
+          </div>
+
+          <div class="volume-cluster">
+            <label class="visually-hidden" for="speedSelect">Playback speed</label>
+            <select id="speedSelect" class="select select-compact">
+              <option value="0.25">0.25x</option>
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2.0x</option>
+            </select>
+
+            <button type="button" id="btnMutePreview" class="btn btn-icon" aria-pressed="false" aria-label="Mute preview audio">
+              <svg id="iconVolOn" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M2.5 6.2h2.6L8.5 3.5v9L5.1 9.8H2.5V6.2z" fill="currentColor" stroke="none"/>
+                <path d="M10.6 5.5a3.6 3.6 0 0 1 0 5M12.5 3.8a6 6 0 0 1 0 8.4" stroke-linecap="round"/>
+              </svg>
+              <svg id="iconVolOff" class="is-hidden" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M2.5 6.2h2.6L8.5 3.5v9L5.1 9.8H2.5V6.2z" fill="currentColor" stroke="none"/>
+                <path d="M10.8 6l3.2 4M14 6l-3.2 4" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <label class="visually-hidden" for="volumeRange">Preview volume</label>
+            <input id="volumeRange" class="range" type="range" min="0" max="100" step="1" value="100" />
+          </div>
+
+          <div class="divider"></div>
+
+          <button type="button" id="btnPreviewCopyFrame" class="btn btn-subtle preview-only" aria-label="Copy current video frame to clipboard">
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4">
+              <rect x="2.2" y="3.5" width="11.6" height="9" rx="1.6"/>
+              <circle cx="8" cy="8" r="2.2"/>
+            </svg>
+            <span>Copy Frame</span>
+          </button>
+
+          <button type="button" id="btnOpenEdit" class="btn btn-edit-cta preview-only" aria-label="Open video editor tools">
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M2 4h8M12 4h2M8 2v4M2 12h2M6 12h8M6 10v4" stroke-linecap="round"/>
+            </svg>
+            <span>Edit</span>
+          </button>
+
+          <button type="button" id="btnCloseEditBottom" class="btn btn-close-edit edit-only is-hidden" aria-label="Close Edit mode and return to video preview">
+            <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/>
+            </svg>
+            <span>Close Edit</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="edit-export-panel edit-only is-hidden">
+        <div class="footer-row meta-row">
+          <div class="metrics">
+            <span class="metric-chip"><strong id="metaFile">-</strong></span>
+            <span class="metric-chip">Source <strong id="metaSource">-</strong></span>
+            <span class="metric-chip">Crop <strong id="metaCrop">Full Frame</strong></span>
+            <span class="metric-chip metric-chip-accent">Trim <strong id="metaTrim">-</strong></span>
+          </div>
+          <div id="statusMessage" class="status-message" aria-live="polite"></div>
+        </div>
+
+        <div class="footer-row export-row">
+          <div class="control-group">
+            <label class="control-label" for="exportPreset">Format</label>
+            <select id="exportPreset" class="select">
+              <option value="mp4">MP4 (Trim &amp; Crop - High Quality)</option>
+              <option value="github">GitHub PR Ready (&lt;10 MB MP4)</option>
+              <option value="webm">WebM (VP9 Web Video)</option>
+              <option value="gif">Animated GIF (Docs &amp; README)</option>
+              <option value="png">Current Frame (PNG Image)</option>
+            </select>
+          </div>
+
+          <label class="checkbox-pill" for="muteExportCheck">
+            <input type="checkbox" id="muteExportCheck" class="visually-hidden-fallback" />
+            <span>Mute Audio</span>
+          </label>
+
+          <div class="control-group filename-group">
+            <label class="control-label" for="outputName">Output</label>
+            <input id="outputName" class="input" type="text" spellcheck="false" placeholder="video_edited.mp4" />
+          </div>
+
+          <div class="save-actions">
+            <button type="button" id="btnCopyFrame" class="btn btn-subtle" aria-label="Copy current video frame to clipboard">Copy Frame</button>
+            <button type="button" id="btnSaveNew" class="btn btn-primary" aria-label="Export and save as a new file">Save as New</button>
+            <button type="button" id="btnOverwrite" class="btn btn-danger-outline" aria-label="Export and overwrite existing file">Overwrite</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script nonce="{{nonce}}" src="{{jsUri}}"></script>
+</body>
+</html>

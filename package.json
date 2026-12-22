@@ -1,0 +1,198 @@
+{
+  "name": "quick-video-editor",
+  "displayName": "Quick Video Editor",
+  "description": "Play MP4, MOV, MKV, and WebM videos with working AAC audio inside VS Code, plus visual timeline trimming with audio waveform, video cropping, frame capture, GIF export, and <10MB GitHub compression.",
+  "version": "0.1.0",
+  "publisher": "modiprabal",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/modiprabal/vscode-video-editor.git"
+  },
+  "homepage": "https://github.com/modiprabal/vscode-video-editor#readme",
+  "bugs": {
+    "url": "https://github.com/modiprabal/vscode-video-editor/issues"
+  },
+  "keywords": [
+    "video player",
+    "aac",
+    "aac codec",
+    "video preview",
+    "video editor",
+    "trim video",
+    "crop video",
+    "video to gif",
+    "compress video",
+    "mp4",
+    "mov",
+    "webm"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/verify.mjs",
+    "package": "npm run build && npx @vscode/vsce package"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "quickVideoEditor.openEditor",
+        "title": "Quick Video Editor",
+        "icon": "$(device-camera-video)"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "quickVideoEditor.editor",
+        "displayName": "Quick Video Editor (AAC Audio + Trim & Crop)",
+        "selector": [
+          {
+            "filenamePattern": "*.{mp4,mov,m4v,webm,mkv,avi,ogv}"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "quickVideoEditor.openEditor",
+          "when": "resourceExtname =~ /^\\.(mp4|mov|m4v|webm|mkv|avi|ogv)$/i",
+          "group": "navigation@1"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "quickVideoEditor.openEditor",
+          "when": "resourceExtname =~ /^\\.(mp4|mov|m4v|webm|mkv|avi|ogv)$/i",
+          "group": "navigation@1"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "quickVideoEditor.openEditor",
+          "when": "resourceExtname =~ /^\\.(mp4|mov|m4v|webm|mkv|avi|ogv)$/i",
+          "group": "1_open@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Quick Video Editor",
+      "properties": {
+        "quickVideoEditor.ffmpegPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional custom path to an ffmpeg binary. Leave empty to auto-detect system ffmpeg and automatically fall back to the built-in WebAssembly AAC decoder and WebCodecs engine."
+        },
+        "quickVideoEditor.cropPresets": {
+          "type": "array",
+          "description": "Aspect ratio presets shown in the video crop toolbar.",
+          "default": [
+            {
+              "id": "16x9",
+              "label": "16:9 Landscape",
+              "width": 16,
+              "height": 9,
+              "suffix": "16x9"
+            },
+            {
+              "id": "9x16",
+              "label": "9:16 Vertical",
+              "width": 9,
+              "height": 16,
+              "suffix": "9x16"
+            },
+            {
+              "id": "1x1",
+              "label": "1:1 Square",
+              "width": 1,
+              "height": 1,
+              "suffix": "1x1"
+            },
+            {
+              "id": "4x3",
+              "label": "4:3 Standard",
+              "width": 4,
+              "height": 3,
+              "suffix": "4x3"
+            },
+            {
+              "id": "4x5",
+              "label": "4:5 Portrait",
+              "width": 4,
+              "height": 5,
+              "suffix": "4x5"
+            }
+          ],
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "width",
+              "height"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              },
+              "suffix": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "quickVideoEditor.githubTargetSizeMB": {
+          "type": "number",
+          "default": 9.5,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Target maximum file size in MB when using the GitHub (<10 MB) export preset."
+        },
+        "quickVideoEditor.gifFps": {
+          "type": "number",
+          "default": 12,
+          "minimum": 4,
+          "maximum": 30,
+          "description": "Default frame rate (FPS) when exporting animated GIFs."
+        },
+        "quickVideoEditor.gifMaxWidth": {
+          "type": "number",
+          "default": 640,
+          "minimum": 0,
+          "maximum": 3840,
+          "description": "Maximum output width in pixels for GIF exports (set 0 to keep full cropped width)."
+        },
+        "quickVideoEditor.confirmOverwrite": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a confirmation dialog before overwriting an existing video file."
+        }
+      }
+    }
+  },
+  "devDependencies": {
+    "@wasm-audio-decoders/aac": "^0.0.1",
+    "esbuild": "^0.28.2",
+    "gifenc": "^1.0.3",
+    "mp4-muxer": "^5.2.2",
+    "webm-muxer": "^5.1.4"
+  }
+}
