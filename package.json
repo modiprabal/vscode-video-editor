@@ -2,7 +2,7 @@
   "name": "quick-video-editor",
   "displayName": "Quick Video Editor",
   "description": "Play MP4, MOV, MKV, and WebM videos with working AAC audio inside VS Code, plus visual timeline trimming with audio waveform, video cropping, frame capture, GIF export, and <10MB GitHub compression.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "modiprabal",
   "license": "MIT",
   "icon": "media/icon.png",

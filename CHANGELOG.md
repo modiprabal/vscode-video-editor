@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 - 2026-12-23
+
+- Fixed audio crackling during playback of MP4/MOV videos with AAC audio by replacing aggressive 55ms hard seeks with smooth `playbackRate` drift nudges (`+/- 3%`), a 750ms hard-resync cooldown, buffering `waiting`/`playing` sync, and native 48kHz timestamp-aligned PCM extraction (#1, #2).
+- Fixed video viewport shrinking when hovering over the preview timeline scrubber by replacing the hover height mutation with a GPU-composited `scaleY(1.25)` highlight (#3, #4).
+
 ## 0.1.0 - 2026-12-23
 
 - Initial release of **Quick Video Editor** (`modiprabal.quick-video-editor`).
