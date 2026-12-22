@@ -110,6 +110,7 @@ const state = {
   crop: null,
   userEditedFileName: false,
   isBusy: false,
+  lastHardAudioSyncMs: 0,
   toastTimer: null,
   pulseTimer: null,
   config: {
@@ -257,13 +258,43 @@ function syncAudioSettings() {
 function syncExternalAudioTime(force = false) {
   if (!state.hasExternalAudio || !dom.audioEl.src) return;
   const target = dom.videoEl.currentTime || 0;
-  const diff = Math.abs((dom.audioEl.currentTime || 0) - target);
-  if (force || diff > 0.055) {
+  const audioTime = dom.audioEl.currentTime || 0;
+  const drift = target - audioTime;
+  const absDrift = Math.abs(drift);
+  const now = performance.now();
+
+  if (force) {
     try {
       dom.audioEl.currentTime = target;
+      dom.audioEl.playbackRate = state.playbackRate;
+      state.lastHardAudioSyncMs = now;
     } catch {
       // Audio element may still be loading metadata
     }
+    return;
+  }
+
+  // Only perform a hard seek on large drift (> 350ms) with a 750ms cooldown to prevent buffer-flush crackling
+  if (absDrift > 0.35 && now - state.lastHardAudioSyncMs > 750) {
+    try {
+      dom.audioEl.currentTime = target;
+      dom.audioEl.playbackRate = state.playbackRate;
+      state.lastHardAudioSyncMs = now;
+    } catch {
+      // Ignore while buffering
+    }
+    return;
+  }
+
+  // Gently nudge playbackRate (+/- 3%) for minor drift (80ms - 350ms) so audio stays smooth with zero pops
+  if (absDrift > 0.08) {
+    const nudge = Math.max(-0.03, Math.min(0.03, drift * 0.25));
+    const adjustedRate = Math.max(0.25, Math.min(4, state.playbackRate * (1 + nudge)));
+    if (Math.abs(dom.audioEl.playbackRate - adjustedRate) > 0.002) {
+      dom.audioEl.playbackRate = adjustedRate;
+    }
+  } else if (Math.abs(dom.audioEl.playbackRate - state.playbackRate) > 0.002) {
+    dom.audioEl.playbackRate = state.playbackRate;
   }
 }
 
@@ -913,6 +944,19 @@ dom.videoEl.addEventListener("ended", () => {
     playMedia(false);
   } else {
     pauseMedia(false);
+  }
+});
+
+dom.videoEl.addEventListener("waiting", () => {
+  if (state.hasExternalAudio && !dom.audioEl.paused) {
+    dom.audioEl.pause();
+  }
+});
+
+dom.videoEl.addEventListener("playing", () => {
+  if (state.hasExternalAudio && dom.audioEl.src && dom.audioEl.paused) {
+    syncExternalAudioTime(true);
+    dom.audioEl.play().catch(() => {});
   }
 });
 
