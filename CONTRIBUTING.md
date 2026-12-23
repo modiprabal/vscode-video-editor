@@ -1,13 +1,13 @@
-# Contributing to Quick Video Editor
+# Contributing to Quick Video Player & Editor
 
-Thank you for considering contributing to **Quick Video Editor**.
+Thank you for considering contributing to **Quick Video Player & Editor**.
 
 ## Development Setup
 
 1. Clone the repository and install dependencies:
    ```bash
-   git clone https://github.com/modiprabal/vscode-video-editor.git
-   cd vscode-video-editor
+   git clone https://github.com/modiprabal/vscode-video-player-editor.git
+   cd vscode-video-player-editor
    npm install
    ```
 2. Build the extension and webview bundles:
