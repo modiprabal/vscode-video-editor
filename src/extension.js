@@ -250,7 +250,7 @@ function attachVideoEditorWebview(webview, extensionUri, initialUri, options = {
         type: "initError",
         message: `Failed to load video: ${errMsg}`,
       });
-      vscode.window.showErrorMessage(`Quick Video Editor: ${errMsg}`);
+      vscode.window.showErrorMessage(`Quick Video Player & Editor: ${errMsg}`);
     }
   };
 
@@ -448,7 +448,7 @@ function attachVideoEditorWebview(webview, extensionUri, initialUri, options = {
           ok: false,
           message: errText,
         });
-        vscode.window.showErrorMessage(`Quick Video Editor: ${errText}`);
+        vscode.window.showErrorMessage(`Quick Video Player & Editor: ${errText}`);
       }
       return;
     }
@@ -533,7 +533,7 @@ function attachVideoEditorWebview(webview, extensionUri, initialUri, options = {
           ok: false,
           message: `Export failed: ${errText}`,
         });
-        vscode.window.showErrorMessage(`Quick Video Editor: ${errText}`);
+        vscode.window.showErrorMessage(`Quick Video Player & Editor: ${errText}`);
       }
     }
   });
@@ -595,7 +595,7 @@ async function resolveTargetVideoUri(uriArg) {
 
   const picked = await vscode.window.showOpenDialog({
     canSelectMany: false,
-    openLabel: "Open in Quick Video Editor",
+    openLabel: "Open in Quick Video Player & Editor",
     filters: {
       Videos: ["mp4", "mov", "m4v", "webm", "mkv", "avi", "ogv"],
     },

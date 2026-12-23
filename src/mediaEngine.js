@@ -95,6 +95,25 @@ function resetFfmpegCache() {
   cachedAutoFfmpeg = undefined;
 }
 
+const NON_CHROMIUM_VIDEO_CODECS = new Set([
+  "hevc",
+  "hvc1",
+  "hev1",
+  "h265",
+  "prores",
+  "apch",
+  "apcn",
+  "apcs",
+  "apco",
+  "ap4h",
+  "mpeg4",
+  "mp4v",
+  "mpeg2video",
+  "mjpeg",
+  "wmv3",
+  "vc1",
+]);
+
 function parseFfmpegProbeStderr(stderr) {
   const text = String(stderr || "");
   let durationSec = 0;
@@ -107,18 +126,18 @@ function parseFfmpegProbeStderr(stderr) {
   }
 
   let video = null;
-  const vidMatch = text.match(/Stream\s+#\d+:\d+.*?:\s*Video:\s*([a-zA-Z0-9_.-]+)[^\n]*?,\s*(\d{2,5})x(\d{2,5})/);
-  if (vidMatch) {
+  const vidLineMatch = text.match(/Stream\s+#\d+:\d+.*?:\s*Video:\s*([^\n]+)/);
+  if (vidLineMatch) {
+    const line = vidLineMatch[1];
+    const codecMatch = line.match(/^([a-zA-Z0-9_.-]+)/);
+    const dimMatch = line.match(/,\s*(\d{2,5})x(\d{2,5})/);
+    const pixFmtMatch = line.match(/,\s*(yuv[a-z0-9]+|rgb[a-z0-9]+|gbr[a-z0-9]+|gray[0-9a-z]*)/i);
     video = {
-      codec: vidMatch[1].toLowerCase(),
-      width: parseInt(vidMatch[2], 10),
-      height: parseInt(vidMatch[3], 10),
+      codec: codecMatch ? codecMatch[1].toLowerCase() : "unknown",
+      width: dimMatch ? parseInt(dimMatch[1], 10) : 0,
+      height: dimMatch ? parseInt(dimMatch[2], 10) : 0,
+      pixelFormat: pixFmtMatch ? pixFmtMatch[1].toLowerCase() : "",
     };
-  } else {
-    const vidCodecOnly = text.match(/Stream\s+#\d+:\d+.*?:\s*Video:\s*([a-zA-Z0-9_.-]+)/);
-    if (vidCodecOnly) {
-      video = { codec: vidCodecOnly[1].toLowerCase(), width: 0, height: 0 };
-    }
   }
 
   let audio = null;
@@ -359,9 +378,26 @@ async function prepareMediaSession(filePath, options = {}) {
     }
   }
 
-  // For non-Chromium containers (.mkv / .avi), pre-transcode a playable WebM preview when FFmpeg is available
+  // Pre-transcode containers or codecs Chromium/QuickTime often fail on or render as black:
+  // (.mkv/.avi, HEVC/ProRes/MPEG4, VP9 inside MP4/MOV, or 10-bit/4:4:4 pixel formats)
+  const videoCodec = videoInfo ? String(videoInfo.codec || "").toLowerCase() : "";
+  const pixelFormat = videoInfo ? String(videoInfo.pixelFormat || "").toLowerCase() : "";
+  const isVp9InIso = (videoCodec === "vp9" || videoCodec === "vp09") && isIsoContainer;
+  const isHighBitDepthOr444 =
+    Boolean(pixelFormat) &&
+    (pixelFormat.includes("10le") ||
+      pixelFormat.includes("12le") ||
+      pixelFormat.includes("444") ||
+      pixelFormat.includes("422"));
+  const needsPreviewTranscode =
+    ext === ".mkv" ||
+    ext === ".avi" ||
+    NON_CHROMIUM_VIDEO_CODECS.has(videoCodec) ||
+    isVp9InIso ||
+    isHighBitDepthOr444;
+
   let previewVideoPath = null;
-  if ((ext === ".mkv" || ext === ".avi") && ffmpegBin) {
+  if (needsPreviewTranscode && ffmpegBin) {
     previewVideoPath = await ensurePlayablePreviewWebm(filePath, hash, cacheDir, ffmpegBin);
     // Preview WebM already embeds Opus audio!
     if (previewVideoPath) {
@@ -412,7 +448,7 @@ async function ensurePlayablePreviewWebm(filePath, hash, cacheDir, ffmpegBin) {
         "-i",
         filePath,
         "-vf",
-        "scale='min(1920,iw)':-2",
+        "scale='min(1920,iw)':-2,format=yuv420p",
         "-c:v",
         "libvpx",
         "-b:v",

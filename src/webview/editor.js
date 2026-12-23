@@ -919,6 +919,16 @@ function tickLoop() {
 requestAnimationFrame(tickLoop);
 
 dom.videoEl.addEventListener("loadedmetadata", () => {
+  // Some codecs (e.g. VP9 in MP4, HEVC, 10-bit streams) load audio/metadata with 0x0 video frames instead of throwing an error
+  if (
+    (dom.videoEl.videoWidth === 0 || dom.videoEl.videoHeight === 0) &&
+    !state.requestedPreviewTranscode &&
+    state.videoUrl
+  ) {
+    state.requestedPreviewTranscode = true;
+    vscode.postMessage({ type: "requestPreviewTranscode" });
+    return;
+  }
   state.sourceWidth = dom.videoEl.videoWidth || state.sourceWidth || 1280;
   state.sourceHeight = dom.videoEl.videoHeight || state.sourceHeight || 720;
   const vidDur = Number.isFinite(dom.videoEl.duration) ? dom.videoEl.duration : 0;

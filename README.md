@@ -2,10 +2,10 @@
   <img src="media/icon.png" alt="Quick Video Editor icon" width="96" height="96" />
 </p>
 
-<h1 align="center">Quick Video Editor</h1>
+<h1 align="center">Quick Video Player &amp; Editor</h1>
 
 <p align="center">
-  Play MP4, MOV, MKV, and WebM videos with working AAC audio inside VS Code, plus visual timeline trimming, video cropping, frame capture, GIF export, and &lt;10 MB GitHub compression.
+  Play MP4, MOV, MKV, and WebM videos (including AAC, VP9, and HEVC) inside VS Code with a clean player by default and opt-in visual trimming, cropping, Universal H.264 conversion, GIF export, and &lt;10 MB GitHub compression.
 </p>
 
 <p align="center">
@@ -27,9 +27,9 @@ VS Code's built-in video preview runs on Chromium without proprietary AAC audio 
 
 > `This video's audio uses the AAC codec, which can't be played in the video preview.`
 
-**Quick Video Editor** fixes AAC audio playback automatically out of the box **and** gives developers the visual editing tools they actually need when working with screen recordings, PR demos, Playwright/Cypress test videos, and README assets - all 100% offline inside VS Code, Cursor, Windsurf, and Antigravity.
+**Quick Video Player & Editor** fixes AAC, VP9, and HEVC video playback automatically out of the box **and** gives developers the visual editing tools they actually need when working with screen recordings, PR demos, Playwright/Cypress test videos, and README assets - all 100% offline inside VS Code, Cursor, Windsurf, and Antigravity.
 
-## Why Quick Video Editor?
+## Why Quick Video Player & Editor?
 
 - **Fixes AAC audio with zero setup**: Ships with an ultra-lightweight (`< 400 KB` total bundle, MIT-licensed) WebAssembly AAC decoder so MP4/MOV audio plays immediately even if you do not have FFmpeg installed.
 - **Hybrid FFmpeg + WebAssembly engine**: Automatically uses your system `ffmpeg` when available for instant native speed on large files, and falls back seamlessly to built-in WebAssembly + WebCodecs when `ffmpeg` is not installed.

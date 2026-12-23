@@ -184,6 +184,50 @@ try {
   assert.equal(gifBuf.toString("ascii", 0, 6), "GIF89a");
   console.log(`[PASS] Palette-optimized Animated GIF export verified (${(gifBuf.length / 1024).toFixed(1)} KB)`);
 
+  // 6. Verify VP9-in-MP4 triggers automatic preview transcode AND converts cleanly to Universal H.264 MP4
+  const vp9Mp4 = path.join(tmpDir, "sample_vp9.mp4");
+  await execFileAsync(ffmpegBin, [
+    "-y",
+    "-v",
+    "error",
+    "-f",
+    "lavfi",
+    "-i",
+    "testsrc=duration=1.5:size=320x180:rate=24",
+    "-f",
+    "lavfi",
+    "-i",
+    "sine=frequency=440:sample_rate=48000:duration=1.5",
+    "-c:v",
+    "libvpx-vp9",
+    "-b:v",
+    "300k",
+    "-c:a",
+    "aac",
+    vp9Mp4,
+  ]);
+  const vp9Session = await prepareMediaSession(vp9Mp4);
+  assert.ok(
+    vp9Session.previewVideoPath && fs.existsSync(vp9Session.previewVideoPath),
+    "Expected VP9-in-MP4 to automatically prepare a playable WebM preview"
+  );
+  const convertedH264 = path.join(tmpDir, "converted_h264.mp4");
+  await exportWithFfmpeg({
+    ffmpegBin,
+    inputPath: vp9Mp4,
+    outputPath: convertedH264,
+    preset: "mp4",
+    trimStart: 0,
+    trimEnd: 1.5,
+    sourceDuration: 1.5,
+    sourceWidth: 320,
+    sourceHeight: 180,
+    muteAudio: false,
+  });
+  const convIso = await inspectIsoBmffFile(convertedH264);
+  assert.equal(convIso.video.codec, "avc1", "Expected Universal MP4 export to be H.264 (avc1)");
+  console.log("[PASS] VP9-in-MP4 auto-preview transcode + Universal H.264 conversion verified");
+
   console.log("All verification checks passed!");
 } finally {
   await fs.promises.rm(tmpDir, { recursive: true, force: true });

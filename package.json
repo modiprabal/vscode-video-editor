@@ -1,7 +1,7 @@
 {
   "name": "quick-video-editor",
-  "displayName": "Quick Video Editor",
-  "description": "Play MP4, MOV, MKV, and WebM videos with working AAC audio inside VS Code, plus visual timeline trimming with audio waveform, video cropping, frame capture, GIF export, and <10MB GitHub compression.",
+  "displayName": "Quick Video Player & Editor",
+  "description": "Play MP4, MOV, MKV, and WebM videos (including AAC, VP9, and HEVC) inside VS Code with clean preview mode and opt-in visual trimming, cropping, H.264 conversion, GIF export, and <10MB GitHub compression.",
   "version": "0.1.1",
   "publisher": "modiprabal",
   "license": "MIT",
@@ -26,7 +26,10 @@
     "compress video",
     "mp4",
     "mov",
-    "webm"
+    "webm",
+    "vp9",
+    "hevc",
+    "h264"
   ],
   "engines": {
     "vscode": "^1.85.0"
@@ -45,14 +48,14 @@
     "commands": [
       {
         "command": "quickVideoEditor.openEditor",
-        "title": "Quick Video Editor",
+        "title": "Quick Video Player & Editor",
         "icon": "$(device-camera-video)"
       }
     ],
     "customEditors": [
       {
         "viewType": "quickVideoEditor.editor",
-        "displayName": "Quick Video Editor (AAC Audio + Trim & Crop)",
+        "displayName": "Quick Video Player & Editor (AAC, VP9 & Trim/Crop)",
         "selector": [
           {
             "filenamePattern": "*.{mp4,mov,m4v,webm,mkv,avi,ogv}"
@@ -85,7 +88,7 @@
       ]
     },
     "configuration": {
-      "title": "Quick Video Editor",
+      "title": "Quick Video Player & Editor",
       "properties": {
         "quickVideoEditor.ffmpegPath": {
           "type": "string",
