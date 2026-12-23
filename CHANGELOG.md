@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 - 2026-12-23
+
+- Added automatic fast H.264 preview transcoding (paired with synced 48kHz WAV audio) for VP9-in-MP4/MOV, HEVC, ProRes, MPEG-4, and 10-bit/4:4:4/4:2:2 video streams, plus a `videoWidth === 0` black-screen fallback and macOS symlinked tmpdir root support (#8, #9).
+- Renamed display title to **Quick Video Player & Editor** (keeping extension ID `modiprabal.quick-video-editor` for seamless updates) and clarified the primary MP4 export option as `MP4 (Universal H.264 / QuickTime & VS Code)`.
+
 ## 0.1.1 - 2026-12-23
 
 - Fixed audio crackling during playback of MP4/MOV videos with AAC audio by replacing aggressive 55ms hard seeks with smooth `playbackRate` drift nudges (`+/- 3%`), a 750ms hard-resync cooldown, buffering `waiting`/`playing` sync, and native 48kHz timestamp-aligned PCM extraction (#1, #2).
