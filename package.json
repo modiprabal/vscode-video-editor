@@ -8,11 +8,11 @@
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/modiprabal/vscode-video-editor.git"
+    "url": "https://github.com/modiprabal/vscode-video-player-editor.git"
   },
-  "homepage": "https://github.com/modiprabal/vscode-video-editor#readme",
+  "homepage": "https://github.com/modiprabal/vscode-video-player-editor#readme",
   "bugs": {
-    "url": "https://github.com/modiprabal/vscode-video-editor/issues"
+    "url": "https://github.com/modiprabal/vscode-video-player-editor/issues"
   },
   "keywords": [
     "video player",
