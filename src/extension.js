@@ -8,7 +8,7 @@ const {
   ensureCacheDir,
   resetFfmpegCache,
   prepareMediaSession,
-  ensurePlayablePreviewWebm,
+  ensurePlayablePreview,
   exportWithFfmpeg,
 } = require("./mediaEngine");
 
@@ -154,6 +154,14 @@ function computeResourceRoots(extensionUri, videoUri, cacheDirPath) {
     vscode.Uri.joinPath(extensionUri, "media"),
     vscode.Uri.file(cacheDirPath),
   ];
+  try {
+    const realCache = fs.realpathSync(cacheDirPath);
+    if (realCache !== cacheDirPath) {
+      roots.push(vscode.Uri.file(realCache));
+    }
+  } catch {
+    // Ignore if realpath fails
+  }
   if (videoUri.scheme === "file") {
     roots.push(vscode.Uri.joinPath(videoUri, ".."));
   }
@@ -366,17 +374,19 @@ function attachVideoEditorWebview(webview, extensionUri, initialUri, options = {
         fileName: getFileName(currentUri),
         message: "Transcoding unsupported video codec for preview via FFmpeg...",
       });
-      const webmPath = await ensurePlayablePreviewWebm(
+      const previewRes = await ensurePlayablePreview(
         currentLocalPath,
         lastSession.hash,
         lastSession.cacheDir,
         lastSession.ffmpegBin
       );
-      if (webmPath) {
-        const previewUrl = webview.asWebviewUri(vscode.Uri.file(webmPath)).toString();
+      if (previewRes && previewRes.path) {
+        const previewUrl = webview.asWebviewUri(vscode.Uri.file(previewRes.path)).toString();
+        const keepExternalAudio = !previewRes.hasEmbeddedAudio && Boolean(lastSession.externalAudioPath);
         await webview.postMessage({
           type: "previewTranscodeReady",
           videoUrl: previewUrl,
+          keepExternalAudio,
         });
       } else {
         await webview.postMessage({

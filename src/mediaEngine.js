@@ -398,10 +398,16 @@ async function prepareMediaSession(filePath, options = {}) {
 
   let previewVideoPath = null;
   if (needsPreviewTranscode && ffmpegBin) {
-    previewVideoPath = await ensurePlayablePreviewWebm(filePath, hash, cacheDir, ffmpegBin);
-    // Preview WebM already embeds Opus audio!
-    if (previewVideoPath) {
-      externalAudioPath = null;
+    const previewRes = await ensurePlayablePreview(filePath, hash, cacheDir, ffmpegBin);
+    if (previewRes) {
+      previewVideoPath = previewRes.path;
+      // If preview is video-only H.264 MP4, keep our synced 48kHz WAV external audio track;
+      // if it fell back to WebM with embedded Opus audio, let <video> play the embedded audio.
+      if (previewRes.hasEmbeddedAudio) {
+        externalAudioPath = null;
+      } else if (hasAudio && fs.existsSync(wavPath)) {
+        externalAudioPath = wavPath;
+      }
     }
   }
 
@@ -430,11 +436,50 @@ async function prepareMediaSession(filePath, options = {}) {
   };
 }
 
-async function ensurePlayablePreviewWebm(filePath, hash, cacheDir, ffmpegBin) {
+async function ensurePlayablePreview(filePath, hash, cacheDir, ffmpegBin) {
+  // Primary: ultrafast/veryfast H.264 MP4 (video-only, paired with our synced 48kHz WAV audio).
+  // H.264 MP4 is hardware-decoded by VS Code's Electron webview and encodes ~5-10x faster than VP8.
+  const outMp4 = path.join(cacheDir, `${hash}_preview_h264.mp4`);
+  try {
+    const st = await fs.promises.stat(outMp4);
+    if (st.size > 256) return { path: outMp4, hasEmbeddedAudio: false };
+  } catch {
+    // Not cached yet
+  }
+
+  try {
+    await execFilePromise(
+      ffmpegBin,
+      [
+        "-y",
+        "-v",
+        "error",
+        "-i",
+        filePath,
+        "-an",
+        "-vf",
+        "scale='min(1920,iw)':-2,format=yuv420p",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "23",
+        "-movflags",
+        "+faststart",
+        outMp4,
+      ],
+      180000
+    );
+    return { path: outMp4, hasEmbeddedAudio: false };
+  } catch {
+    // Fall back to VP8 WebM if libx264 is unavailable in this ffmpeg build
+  }
+
   const outWebm = path.join(cacheDir, `${hash}_preview.webm`);
   try {
     const st = await fs.promises.stat(outWebm);
-    if (st.size > 256) return outWebm;
+    if (st.size > 256) return { path: outWebm, hasEmbeddedAudio: true };
   } catch {
     // Not cached yet
   }
@@ -465,10 +510,15 @@ async function ensurePlayablePreviewWebm(filePath, hash, cacheDir, ffmpegBin) {
       ],
       180000
     );
-    return outWebm;
+    return { path: outWebm, hasEmbeddedAudio: true };
   } catch {
     return null;
   }
+}
+
+async function ensurePlayablePreviewWebm(filePath, hash, cacheDir, ffmpegBin) {
+  const res = await ensurePlayablePreview(filePath, hash, cacheDir, ffmpegBin);
+  return res ? res.path : null;
 }
 
 function clampEven(val, min = 2) {
@@ -676,6 +726,7 @@ module.exports = {
   resetFfmpegCache,
   ensureCacheDir,
   prepareMediaSession,
+  ensurePlayablePreview,
   ensurePlayablePreviewWebm,
   exportWithFfmpeg,
 };
