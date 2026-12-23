@@ -2,7 +2,7 @@
   "name": "quick-video-editor",
   "displayName": "Quick Video Player & Editor",
   "description": "Play MP4, MOV, MKV, and WebM videos (including AAC, VP9, and HEVC) inside VS Code with clean preview mode and opt-in visual trimming, cropping, H.264 conversion, GIF export, and <10MB GitHub compression.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "modiprabal",
   "license": "MIT",
   "icon": "media/icon.png",
