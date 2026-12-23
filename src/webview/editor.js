@@ -976,7 +976,9 @@ dom.videoEl.addEventListener("error", () => {
     vscode.postMessage({ type: "requestPreviewTranscode" });
   } else {
     setBusy(false);
-    setStatus("Unable to decode video stream in VS Code webview.", true);
+    const err = dom.videoEl.error;
+    const detail = err ? ` (code ${err.code}${err.message ? `: ${err.message}` : ""})` : "";
+    setStatus(`Unable to decode video stream in VS Code webview${detail}.`, true);
   }
 });
 
@@ -1509,9 +1511,11 @@ window.addEventListener("message", async (event) => {
 
   if (msg.type === "previewTranscodeReady") {
     state.videoUrl = msg.videoUrl;
-    state.hasExternalAudio = false;
-    dom.audioEl.pause();
-    dom.audioEl.removeAttribute("src");
+    if (!msg.keepExternalAudio) {
+      state.hasExternalAudio = false;
+      dom.audioEl.pause();
+      dom.audioEl.removeAttribute("src");
+    }
     syncAudioSettings();
     dom.videoEl.src = state.videoUrl;
     dom.videoEl.load();
