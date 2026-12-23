@@ -7,13 +7,13 @@
     content="default-src 'none'; img-src {{cspSource}} data: blob:; media-src {{cspSource}} data: blob:; connect-src {{cspSource}} data: blob:; style-src {{cspSource}}; script-src 'nonce-{{nonce}}';"
   />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quick Video Editor</title>
+  <title>Quick Video Player &amp; Editor</title>
   <link rel="stylesheet" href="{{cssUri}}" />
 </head>
 <body>
   <div id="appRoot" class="app is-preview-mode">
     <header id="editToolbar" class="toolbar edit-only is-hidden">
-      <h1 class="visually-hidden">Quick Video Editor</h1>
+      <h1 class="visually-hidden">Quick Video Player &amp; Editor</h1>
       <div class="toolbar-main">
         <div class="toolbar-left">
           <span class="mode-pill">
@@ -254,7 +254,7 @@
           <div class="control-group">
             <label class="control-label" for="exportPreset">Format</label>
             <select id="exportPreset" class="select">
-              <option value="mp4">MP4 (Trim &amp; Crop - High Quality)</option>
+              <option value="mp4">MP4 (Universal H.264 / QuickTime &amp; VS Code)</option>
               <option value="github">GitHub PR Ready (&lt;10 MB MP4)</option>
               <option value="webm">WebM (VP9 Web Video)</option>
               <option value="gif">Animated GIF (Docs &amp; README)</option>
